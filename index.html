@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico Diferencial de Arboviroses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Clinical Calm -->
+    <!-- Application Structure Plan: A single-page dashboard structure was chosen to facilitate easy comparison and learning. The top navigation allows users to jump to specific sections of interest, supporting both linear and non-linear exploration. The core of the app is the 'Comparativo Interativo', which uses filters to dynamically update a radar chart and detailed information cards. This interactive approach is superior to a static report because it allows users to directly compare specific diseases, reinforcing understanding of their subtle differences. A dedicated 'Foco: Febre Amarela' section uses tabs to break down its complex clinical progression into digestible parts. This structure moves from a broad overview to specific comparisons, then to a deep dive, creating a logical and effective learning path. -->
+    <!-- Visualization & Content Choices: 
+    - Report Info: Overview of major arboviruses (Dengue, Zika, Chikungunya, Febre Amarela). Goal: Compare key symptoms. Viz/Method: Interactive Radar Chart (Chart.js) and dynamic HTML cards. Interaction: User selects diseases via checkboxes to update both chart and cards. Justification: Radar chart provides an immediate visual profile of symptom severity, while cards offer detailed side-by-side textual comparison. Library: Chart.js.
+    - Report Info: Clinical progression of Yellow Fever. Goal: Organize and explain the distinct phases. Viz/Method: Tabbed content sections created with HTML/Tailwind/JS. Interaction: Clicking a tab reveals detailed information about that specific phase. Justification: Tabs segment complex information, preventing cognitive overload and presenting the timeline in a structured, sequential manner. Method: HTML/JS.
+    - Report Info: Laboratory diagnosis timeline. Goal: Inform on appropriate test timing. Viz/Method: A horizontal timeline diagram built with HTML/Tailwind. Interaction: Static visual guide. Justification: A visual timeline is more intuitive for conveying time-sensitive procedures than pure text, enhancing practical understanding. Method: HTML/CSS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #3d405b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 450px;
+                max-height: 500px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover {
+            color: #d5a021;
+        }
+        .nav-link.active {
+            color: #d5a021;
+            border-bottom-color: #d5a021;
+        }
+        .checkbox-custom:checked {
+            background-color: #81b29a;
+            border-color: #81b29a;
+        }
+        .tab-button.active {
+            background-color: #81b29a;
+            color: #FFFFFF;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-xl text-[#3d405b]">Arbo Análise</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#intro" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Introdução</a>
+                        <a href="#comparator" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Comparativo</a>
+                        <a href="#yellow-fever" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Foco: Febre Amarela</a>
+                        <a href="#lab" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Diagnóstico</a>
+                        <a href="#references" class="nav-link text-gray-600 px-3 py-2 rounded-md text-sm font-medium border-b-2 border-transparent">Referências</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <section id="intro" class="mb-16 scroll-mt-20">
+            <h1 class="text-4xl md:text-5xl font-bold text-center mb-4 text-[#3d405b]">Diagnóstico Diferencial de Arboviroses</h1>
+            <p class="text-center text-lg text-gray-600 max-w-3xl mx-auto">Uma ferramenta interativa para explorar as semelhanças e diferenças clínicas entre as principais arboviroses, com foco na Febre Amarela. A sobreposição de sintomas iniciais torna o diagnóstico diferencial um desafio clínico crucial.</p>
+        </section>
+
+        <section id="comparator" class="mb-16 scroll-mt-20">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-[#3d405b] mb-2">Comparativo Interativo de Sintomas</h2>
+                <p class="text-gray-600 mb-6">Selecione as doenças abaixo para comparar seus sinais e sintomas mais comuns. A análise comparativa é fundamental na fase inicial, quando os quadros clínicos são inespecíficos.</p>
+                
+                <div id="disease-selector" class="flex flex-wrap gap-4 mb-8 justify-center">
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                    <div class="chart-container">
+                        <canvas id="symptomChart"></canvas>
+                    </div>
+                    <div id="comparison-details" class="space-y-4">
+                        <p class="text-center text-gray-500">Selecione uma ou mais doenças para ver os detalhes comparativos.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="yellow-fever" class="mb-16 scroll-mt-20">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-[#3d405b] mb-2">Foco: Febre Amarela</h2>
+                <p class="text-gray-600 mb-6">A Febre Amarela é uma doença bifásica. Cerca de 15% dos pacientes evoluem para a forma grave (tóxica) após uma breve remissão. Entender essa progressão é vital para o manejo clínico.</p>
+                
+                <div class="mb-6 border-b border-gray-200">
+                    <nav id="yf-tabs" class="flex flex-wrap -mb-px" aria-label="Tabs">
+                    </nav>
+                </div>
+                
+                <div id="yf-tab-content">
+                </div>
+            </div>
+        </section>
+
+        <section id="lab" class="mb-16 scroll-mt-20">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-[#3d405b] mb-2">Diagnóstico Laboratorial</h2>
+                <p class="text-gray-600 mb-8">A confirmação diagnóstica depende de exames laboratoriais, cuja escolha e interpretação variam conforme o tempo de evolução da doença.</p>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-bold text-xl text-[#81b29a] mb-2">Linha do Tempo para Coleta de Amostras</h3>
+                        <div class="relative w-full bg-gray-100 rounded-full h-2.5 mt-6 mb-10">
+                            <div class="bg-[#e07a5f] h-2.5 rounded-l-full" style="width: 40%;"></div>
+                            <div class="absolute w-full -top-6 text-xs text-center grid grid-cols-3">
+                                <span class="font-semibold">Fase Aguda (≤ 5 dias)</span>
+                                <span class="font-semibold">Fase de Transição</span>
+                                <span class="font-semibold">Fase Convalescente (> 5 dias)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="border border-gray-200 p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg text-[#3d405b]">Métodos Diretos (Fase Aguda)</h4>
+                            <p class="text-sm text-gray-500 mb-2">Detectam o vírus ou seus componentes.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-1">
+                                <li><strong>RT-PCR:</strong> Padrão-ouro. Detecta o RNA viral. Alta sensibilidade e especificidade nos primeiros 5 dias de sintomas.</li>
+                                <li><strong>Isolamento Viral:</strong> Permite caracterização do vírus, mas é mais demorado e exige laboratório com alta biossegurança.</li>
+                            </ul>
+                        </div>
+                        <div class="border border-gray-200 p-4 rounded-lg">
+                            <h4 class="font-semibold text-lg text-[#3d405b]">Métodos Indiretos (Fase Convalescente)</h4>
+                            <p class="text-sm text-gray-500 mb-2">Detectam a resposta imune do hospedeiro.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-1">
+                                <li><strong>Sorologia (ELISA IgM):</strong> Detecta anticorpos de fase aguda, geralmente a partir do 5º-7º dia. Positividade indica infecção recente.</li>
+                                <li><strong>Sorologia (ELISA IgG):</strong> Anticorpos surgem mais tardiamente e podem indicar infecção passada ou vacinação. Aumento de 4x nos títulos entre amostras pareadas confirma infecção.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="references" class="scroll-mt-20">
+             <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg">
+                <h2 class="text-3xl font-bold text-[#3d405b] mb-4">Referências</h2>
+                <ul class="list-disc list-inside text-gray-600 space-y-2 text-sm">
+                    <li>Brasil. Ministério da Saúde. Secretaria de Vigilância em Saúde. Guia de Vigilância em Saúde. 5ª ed. Brasília: Ministério da Saúde, 2021.</li>
+                    <li>World Health Organization (WHO). Yellow fever Fact sheet. 2023.</li>
+                    <li>Centers for Disease Control and Prevention (CDC). Dengue, Chikungunya, and Zika Virus Diagnostic Testing for Patients with a Recent Travel History.</li>
+                    <li>Figueiredo, L. T. M. (2000). The recent emergence of arboviruses in Brazil. Journal of Venomous Animals and Toxins, 6(2), 215-223.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white mt-16">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2025 Arbo Análise. Ferramenta de fins educacionais. Sempre consulte um profissional de saúde qualificado para diagnósticos.</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const arbovirusData = {
+        'dengue': {
+            name: 'Dengue',
+            color: 'rgba(244, 162, 97, 0.7)',
+            borderColor: 'rgb(244, 162, 97)',
+            symptoms: [8, 8, 7, 1, 4, 6],
+            details: {
+                title: 'Dengue',
+                incubation: '4-10 dias',
+                keyFeatures: [
+                    'Febre alta e abrupta (39-40°C)',
+                    'Cefaleia retro-orbitária intensa',
+                    'Mialgia e artralgia severas ("febre quebra-ossos")',
+                    'Exantema maculopapular, geralmente tardio',
+                    'Sinais de alarme: dor abdominal, vômitos, sangramentos, letargia'
+                ]
+            }
+        },
+        'zika': {
+            name: 'Zika',
+            color: 'rgba(231, 111, 81, 0.7)',
+            borderColor: 'rgb(231, 111, 81)',
+            symptoms: [4, 6, 5, 1, 1, 8],
+            details: {
+                title: 'Zika',
+                incubation: '3-14 dias',
+                keyFeatures: [
+                    'Febre baixa ou ausente',
+                    'Exantema maculopapular pruriginoso (geralmente precoce)',
+                    'Hiperemia conjuntival não purulenta',
+                    'Artralgia leve, principalmente em pequenas articulações',
+                    'Associado a microcefalia congênita e Síndrome de Guillain-Barré'
+                ]
+            }
+        },
+        'chikungunya': {
+            name: 'Chikungunya',
+            color: 'rgba(233, 196, 106, 0.7)',
+            borderColor: 'rgb(233, 196, 106)',
+            symptoms: [8, 7, 9, 1, 2, 5],
+            details: {
+                title: 'Chikungunya',
+                incubation: '2-7 dias',
+                keyFeatures: [
+                    'Febre alta e de início súbito',
+                    'Poliartralgia e poliartrite intensas, simétricas e incapacitantes',
+                    'Edema articular é comum',
+                    'Exantema pode ocorrer',
+                    'Fase crônica com dor articular persistente por meses ou anos'
+                ]
+            }
+        },
+        'febre_amarela': {
+            name: 'Febre Amarela',
+            color: 'rgba(42, 157, 143, 0.7)',
+            borderColor: 'rgb(42, 157, 143)',
+            symptoms: [9, 8, 8, 9, 8, 3],
+            details: {
+                title: 'Febre Amarela (Forma Grave)',
+                incubation: '3-6 dias',
+                keyFeatures: [
+                    'Início súbito com febre alta, calafrios, cefaleia, mialgia',
+                    'Sinal de Faget: dissociação pulso-temperatura (bradicardia relativa)',
+                    'Após remissão, surge a fase tóxica com icterícia, manifestações hemorrágicas (vômito negro, gengivorragia) e insuficiência renal/hepática'
+                ]
+            }
+        }
+    };
+    
+    const yellowFeverPhases = [
+        { 
+            id: 'phase1', 
+            name: 'Fase Infecciosa', 
+            content: `
+                <h3 class="font-bold text-xl text-[#3d405b] mb-2">Fase Infecciosa (Período de Infecção)</h3>
+                <p class="text-gray-600 mb-4"><strong>Duração:</strong> 3 a 4 dias.</p>
+                <p class="text-gray-600 mb-4">Caracterizada pela replicação viral e viremia. O paciente é infectante para os mosquitos vetores neste período.</p>
+                <ul class="list-disc list-inside text-gray-600 space-y-2">
+                    <li><strong>Sintomas Principais:</strong> Início súbito de febre alta, calafrios, cefaleia intensa, mialgia (especialmente dor lombar), náuseas e vômitos.</li>
+                    <li><strong>Sinais Clínicos:</strong> Hiperemia facial e conjuntival. Pode ocorrer o Sinal de Faget (bradicardia relativa, onde a frequência cardíaca não acompanha a elevação da temperatura).</li>
+                </ul>`
+        },
+        { 
+            id: 'phase2', 
+            name: 'Fase de Remissão', 
+            content: `
+                <h3 class="font-bold text-xl text-[#3d405b] mb-2">Fase de Remissão</h3>
+                <p class="text-gray-600 mb-4"><strong>Duração:</strong> 24 a 48 horas.</p>
+                <p class="text-gray-600 mb-4">Ocorre uma melhora aparente dos sintomas. A febre cede e o estado geral do paciente melhora. A maioria dos indivíduos se recupera completamente após esta fase.</p>
+                <ul class="list-disc list-inside text-gray-600 space-y-2">
+                    <li><strong>Evolução:</strong> Cerca de 85% dos casos evoluem para a cura. Os outros 15% progridem para a fase tóxica, mais grave.</li>
+                </ul>`
+        },
+        { 
+            id: 'phase3', 
+            name: 'Fase Tóxica', 
+            content: `
+                <h3 class="font-bold text-xl text-[#3d405b] mb-2">Fase Tóxica (Período de Intoxicação)</h3>
+                <p class="text-gray-600 mb-4"><strong>Início:</strong> Após a fase de remissão.</p>
+                <p class="text-gray-600 mb-4">Recrudescência dos sintomas, com o aparecimento de sinais de disfunção de múltiplos órgãos, principalmente fígado e rins, devido à resposta inflamatória sistêmica.</p>
+                <ul class="list-disc list-inside text-gray-600 space-y-2">
+                    <li><strong>Sintomas e Sinais Graves:</strong>
+                        <ul>
+                            <li><strong>Icterícia:</strong> Coloração amarelada da pele e mucosas, que dá nome à doença.</li>
+                            <li><strong>Fenômenos Hemorrágicos:</strong> Vômitos com sangue digerido ("vômito negro"), gengivorragia, epistaxe, e sangramentos em outros locais.</li>
+                            <li><strong>Insuficiência Hepática:</strong> Evidenciada pela icterícia e alterações de coagulação.</li>
+                            <li><strong>Insuficiência Renal:</strong> Diminuição do volume urinário (oligúria) e alterações nos exames de função renal.</li>
+                        </ul>
+                    </li>
+                    <li><strong>Prognóstico:</strong> A letalidade nesta fase é alta, variando de 20% a 50%.</li>
+                </ul>`
+        }
+    ];
+
+    const symptomLabels = ['Febre Alta', 'Cefaleia', 'Dores Musculares/Articulares', 'Icterícia', 'Hemorragia', 'Erupção Cutânea'];
+
+    const selectorContainer = document.getElementById('disease-selector');
+    const detailsContainer = document.getElementById('comparison-details');
+    const yfTabsContainer = document.getElementById('yf-tabs');
+    const yfTabContentContainer = document.getElementById('yf-tab-content');
+
+    const chartCtx = document.getElementById('symptomChart').getContext('2d');
+    let symptomChart = new Chart(chartCtx, {
+        type: 'radar',
+        data: {
+            labels: symptomLabels,
+            datasets: []
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    angleLines: { display: true, color: 'rgba(0, 0, 0, 0.1)' },
+                    suggestedMin: 0,
+                    suggestedMax: 10,
+                    grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                    pointLabels: { font: { size: 12 }, color: '#3d405b' },
+                    ticks: {
+                        backdropColor: 'rgba(255, 255, 255, 0.75)',
+                        stepSize: 2
+                    }
+                }
+            },
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed.r !== null) {
+                                label += `Índice ${context.parsed.r}/10`;
+                            }
+                            return label;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    function createDiseaseSelector() {
+        Object.keys(arbovirusData).forEach(key => {
+            const disease = arbovirusData[key];
+            const isChecked = key === 'dengue' || key === 'febre_amarela';
+            const label = document.createElement('label');
+            label.className = 'flex items-center space-x-2 cursor-pointer p-2 rounded-md hover:bg-gray-100';
+            label.innerHTML = `
+                <input type="checkbox" data-disease="${key}" class="checkbox-custom h-5 w-5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300" ${isChecked ? 'checked' : ''}>
+                <span style="color: ${disease.borderColor}; font-weight: 600;">${disease.name}</span>
+            `;
+            selectorContainer.appendChild(label);
+        });
+        
+        selectorContainer.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', updateDashboard);
+        });
+    }
+
+    function updateDashboard() {
+        const selectedDiseases = Array.from(selectorContainer.querySelectorAll('input:checked'))
+            .map(cb => cb.dataset.disease);
+
+        const newDatasets = selectedDiseases.map(key => {
+            const disease = arbovirusData[key];
+            return {
+                label: disease.name,
+                data: disease.symptoms,
+                backgroundColor: disease.color,
+                borderColor: disease.borderColor,
+                pointBackgroundColor: disease.borderColor,
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: disease.borderColor
+            };
+        });
+        
+        symptomChart.data.datasets = newDatasets;
+        symptomChart.update();
+        
+        updateDetails(selectedDiseases);
+    }
+    
+    function updateDetails(selectedKeys) {
+        detailsContainer.innerHTML = '';
+        if (selectedKeys.length === 0) {
+            detailsContainer.innerHTML = '<p class="text-center text-gray-500">Selecione uma ou mais doenças para ver os detalhes comparativos.</p>';
+            return;
+        }
+
+        selectedKeys.forEach(key => {
+            const disease = arbovirusData[key];
+            const card = document.createElement('div');
+            card.className = 'border-l-4 p-4 rounded-r-lg bg-gray-50';
+            card.style.borderColor = disease.borderColor;
+            
+            let featuresHtml = disease.details.keyFeatures.map(feature => `<li>${feature}</li>`).join('');
+
+            card.innerHTML = `
+                <h3 class="font-bold text-xl" style="color: ${disease.borderColor};">${disease.details.title}</h3>
+                <p class="text-sm text-gray-500 mb-2"><strong>Incubação:</strong> ${disease.details.incubation}</p>
+                <ul class="list-disc list-inside text-gray-700 space-y-1 text-sm">${featuresHtml}</ul>
+            `;
+            detailsContainer.appendChild(card);
+        });
+    }
+    
+    function createYellowFeverTabs() {
+        yellowFeverPhases.forEach((phase, index) => {
+            const button = document.createElement('button');
+            button.className = `tab-button whitespace-nowrap mr-2 py-3 px-4 border-b-2 font-medium text-sm rounded-t-lg transition-colors duration-300`;
+            button.textContent = phase.name;
+            button.dataset.target = phase.id;
+            
+            if(index === 0) {
+                button.classList.add('active');
+            }
+            
+            button.addEventListener('click', () => {
+                yfTabsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+                renderYFTabContent(phase.id);
+            });
+            
+            yfTabsContainer.appendChild(button);
+        });
+    }
+    
+    function renderYFTabContent(targetId) {
+        const phase = yellowFeverPhases.find(p => p.id === targetId);
+        yfTabContentContainer.innerHTML = phase ? phase.content : '';
+    }
+    
+    function setupNavObserver() {
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    navLinks.forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href').substring(1) === entry.target.id) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
+            });
+        }, { rootMargin: '-50% 0px -50% 0px' });
+
+        sections.forEach(section => {
+            observer.observe(section);
+        });
+    }
+
+    createDiseaseSelector();
+    updateDashboard();
+    createYellowFeverTabs();
+    renderYFTabContent(yellowFeverPhases[0].id);
+    setupNavObserver();
+});
+</script>
+
+</body>
+</html>
